@@ -154,7 +154,7 @@ class TestUniformEncoder:
 
         # Asserts
         expected_result = pd.Series(
-            ['United-States', 'United-States', 'United-States'], name='native-country'
+            ['United-States', 'United-States', 'United-States'], name='native-country', dtype='O'
         )
         pd.testing.assert_series_equal(result, expected_result)
 
@@ -174,7 +174,7 @@ class TestUniformEncoder:
 
         # Asserts
         pd.testing.assert_frame_equal(reverse[:3], transform_data[:3])
-        assert reverse.iloc[3][0] in {1, 2, 3}
+        assert reverse.iloc[3, 0] in {1, 2, 3}
 
     def test_transform_with_nans(self):
         """Test the ``UniformEncoder`` works properly with nan values."""
@@ -553,7 +553,8 @@ def test_categorical_transformers_with_id_sdtype(transformer):
     reverse_transformed = hyper_transformer.reverse_transform(transformed)
 
     # Assert
-    pd.testing.assert_frame_equal(data, reverse_transformed)
+    expected = pd.DataFrame({'col': [1, 'two', 3, 'four', np.nan]})
+    pd.testing.assert_frame_equal(expected, reverse_transformed)
 
 
 def test_unsupported_categorical_transformers_with_id_sdtype():

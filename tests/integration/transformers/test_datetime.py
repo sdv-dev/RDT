@@ -1,6 +1,6 @@
 import numpy as np
 import pandas as pd
-from pandas.api.types import is_datetime64_ns_dtype, is_datetime64tz_dtype
+from pandas.api.types import is_datetime64tz_dtype
 
 from rdt.transformers.datetime import (
     OptimizedTimestampEncoder,
@@ -78,7 +78,7 @@ class TestUnixTimestampEncoder:
         """Test that transformed data will replace nans with random values from the data."""
         # Setup
         ute = UnixTimestampEncoder(missing_value_replacement='random', datetime_format='%b %d, %Y')
-        data = pd.DataFrame({'column': [None, 'Oct 17, 1996', 'May 23, 1965']})
+        data = pd.DataFrame({'column': [np.nan, 'Oct 17, 1996', 'May 23, 1965']})
 
         # Run
         ute.fit(data, column='column')
@@ -88,7 +88,7 @@ class TestUnixTimestampEncoder:
 
         # Asserts
         expect_transformed = pd.DataFrame({
-            'column': [7.896217487028026e17, 8.455104e17, -1.454976e17]
+            'column': [7.507925019173303e17, 8.455104e17, -1.454976e17]
         })
         expected_reversed = pd.DataFrame({'column': [np.nan, 'Oct 17, 1996', 'May 23, 1965']})
         pd.testing.assert_frame_equal(transformed, expect_transformed)
@@ -166,7 +166,7 @@ class TestUnixTimestampEncoder:
                 '2024-01-04',
                 '2025-01-05',
                 '2026-01-06',
-            ])
+            ]).astype('datetime64[ns]')
         })
         transformed = pd.DataFrame({
             'column_name': [
@@ -201,7 +201,7 @@ class TestUnixTimestampEncoder:
                 '2024-01-04',
                 '2025-01-05',
                 '2026-01-06',
-            ])
+            ]).astype('datetime64[ns]')
         })
         transformed = pd.DataFrame({
             'column_name': [
@@ -238,7 +238,7 @@ class TestUnixTimestampEncoder:
                 '2024-01-04',
                 np.nan,
                 '2026-01-06',
-            ])
+            ]).astype('datetime64[ns]')
         })
         transformed = pd.DataFrame({
             'column_name': [
@@ -419,7 +419,7 @@ class TestUnixTimestampEncoder:
 
         This test verifies that naive datetime64 values (i.e., without timezone info) are:
             - Properly transformed and reverse-transformed without introducing any timezone.
-            - Preserved with a timezone-naive dtype (`datetime64[ns]`) throughout.
+            - Preserved with the original timezone-naive dtype throughout.
             - Returned exactly as the original input after the reverse transformation.
         """
         # Setup
@@ -438,7 +438,7 @@ class TestUnixTimestampEncoder:
         reverse_transformed = transformer.reverse_transform(transformed)
 
         # Assert
-        assert is_datetime64_ns_dtype(reverse_transformed['my_datetime_col'])
+        assert reverse_transformed['my_datetime_col'].dtype == data['my_datetime_col'].dtype
         assert not is_datetime64tz_dtype(reverse_transformed['my_datetime_col'])
         pd.testing.assert_frame_equal(data, reverse_transformed)
 
@@ -447,7 +447,7 @@ class TestUnixTimestampEncoder:
 
         This test verifies that naive datetime64 values (i.e., without timezone info) are:
             - Properly transformed and reverse-transformed without introducing any timezone.
-            - Preserved with a timezone-naive dtype (`datetime64[ns]`) throughout.
+            - Preserved with the original timezone-naive dtype throughout.
             - Returned exactly as the original input after the reverse transformation.
         """
         # Setup
@@ -466,7 +466,7 @@ class TestUnixTimestampEncoder:
         reverse_transformed = transformer.reverse_transform(transformed)
 
         # Assert
-        assert is_datetime64_ns_dtype(reverse_transformed['my_datetime_col'])
+        assert reverse_transformed['my_datetime_col'].dtype == data['my_datetime_col'].dtype
         assert not is_datetime64tz_dtype(reverse_transformed['my_datetime_col'])
         pd.testing.assert_frame_equal(data, reverse_transformed)
 

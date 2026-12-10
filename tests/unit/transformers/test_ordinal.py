@@ -32,7 +32,8 @@ class TestOrderedUniformEncoder:
         transformer = OrderedUniformEncoder(order=['b', 'c', 'a', None])
 
         # Asserts
-        pd.testing.assert_series_equal(transformer.order, pd.Series(['b', 'c', 'a', None]))
+        expected_order = pd.Series(['b', 'c', 'a', None], dtype=object)
+        pd.testing.assert_series_equal(transformer.order, expected_order)
 
     def test___init___duplicate_categories(self):
         """Test the ``__init__`` method errors if duplicate categories provided.
@@ -95,8 +96,8 @@ class TestOrderedUniformEncoder:
         ordered = transformer._get_order(arr)
 
         # Assert
-        expected = np.array(['four', 'one', 'three', 'two', np.nan], dtype='object')
-        pd.testing.assert_series_equal(pd.Series(ordered), pd.Series(expected))
+        expected = pd.Series(['four', 'one', 'three', 'two', None], dtype='object')
+        pd.testing.assert_series_equal(ordered, expected)
 
     def test__get_order_numerical(self):
         """Test ordering the data numerically when `order` is None"""

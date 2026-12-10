@@ -419,6 +419,7 @@ class GaussianNormalizer(FloatFormatter):
             data = data.to_numpy()
 
         if data.ndim > 1:
+            data = data.copy()  # The data may be read-only (pandas Copy-on-Write)
             data[:, 0] = self._univariate.ppf(scipy.stats.norm.cdf(data[:, 0]))
         else:
             data = self._univariate.ppf(scipy.stats.norm.cdf(data))
@@ -730,6 +731,7 @@ class LogitScaler(FloatFormatter):
         if data.ndim == 1:
             return super()._reverse_transform(reversed_values)
 
+        data = data.copy()  # The data may be read-only (pandas Copy-on-Write)
         data[:, 0] = reversed_values
         return super()._reverse_transform(data)
 
@@ -844,6 +846,7 @@ class LogScaler(FloatFormatter):
             data = data.to_numpy()
 
         if data.ndim > 1:
+            data = data.copy()  # The data may be read-only (pandas Copy-on-Write)
             data[:, 0] = self._reverse_log(data[:, 0])
         else:
             data = self._reverse_log(data)

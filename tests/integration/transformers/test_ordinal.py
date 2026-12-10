@@ -46,7 +46,7 @@ class TestOrderedUniformEncoder:
         transformer.fit(data, column)
         transformed = transformer.transform(data)
         reverse = transformer.reverse_transform(transformed)
-        expected_order = pd.Series([2, 3, np.nan, 1], dtype=object)
+        expected_order = pd.Series([2, 3, None, 1], dtype=object)
 
         # Asserts
         pd.testing.assert_series_equal(reverse[column], data[column])
@@ -133,7 +133,7 @@ def test_ordered_label_encoder_nans():
 
     Output:
         - Transformed data should have values based on the provided order.
-        - Reverse transformed data should match the input
+        - Reverse transformed data should match the input, with the missing values as ``NaN``.
     """
 
     data = pd.DataFrame(['two', 3, 1, np.nan, 'zero', None], columns=['column_name'])
@@ -144,8 +144,9 @@ def test_ordered_label_encoder_nans():
     reverse = transformer.reverse_transform(transformed)
 
     expected = pd.DataFrame([2, 3, 1, 4, 0, 4], columns=['column_name'])
+    expected_reverse = pd.DataFrame(['two', 3, 1, np.nan, 'zero', np.nan], columns=['column_name'])
     pd.testing.assert_frame_equal(transformed, expected)
-    pd.testing.assert_frame_equal(reverse, data)
+    pd.testing.assert_frame_equal(reverse, expected_reverse)
 
 
 def test_ordered_label_encoder_numerical_nans_no_warning():
@@ -360,4 +361,5 @@ def test_ordinal_transformers_with_id_sdtype(transformer):
     reverse_transformed = hyper_transformer.reverse_transform(transformed)
 
     # Assert
-    pd.testing.assert_frame_equal(data, reverse_transformed)
+    expected = pd.DataFrame({'col': [1, 'two', 3, 'four', np.nan]})
+    pd.testing.assert_frame_equal(expected, reverse_transformed)

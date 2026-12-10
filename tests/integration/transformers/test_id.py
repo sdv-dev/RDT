@@ -354,7 +354,7 @@ class TestRegexGenerator:
         reverse_transform = instance.reverse_transform(transformed)
 
         # Assert
-        expected = pd.DataFrame({'id': ['2', '3', '4', '5', '6']}, dtype=object)
+        expected = pd.DataFrame({'id': ['2', '3', '4', '5', '6']})
         pd.testing.assert_frame_equal(reverse_transform, expected)
 
     def test_cardinality_rule_match(self):
@@ -368,7 +368,7 @@ class TestRegexGenerator:
         reverse_transform = instance.reverse_transform(transformed)
 
         # Assert
-        expected = pd.DataFrame({'id': ['1', '2', '3', '4', '5']}, dtype=object)
+        expected = pd.DataFrame({'id': ['1', '2', '3', '4', '5']})
         pd.testing.assert_frame_equal(reverse_transform, expected)
 
     def test_cardinality_rule_match_not_enough_values(self):
@@ -382,7 +382,7 @@ class TestRegexGenerator:
         reverse_transform = instance.reverse_transform(transformed)
 
         # Assert
-        expected = pd.DataFrame({'id': ['1', '2', '3', '4', '5']}, dtype=object)
+        expected = pd.DataFrame({'id': ['1', '2', '3', '4', '5']})
         pd.testing.assert_frame_equal(reverse_transform, expected)
 
     def test_called_multiple_times_cardinality_rule_match(self):

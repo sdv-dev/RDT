@@ -87,7 +87,7 @@ class OrderedUniformEncoder(UniformEncoder):
                 order = order.sort_values(key=lambda x: x.astype(str))
 
         if data_has_nans and not order_has_nans:
-            order = pd.Series(np.append(order, [None]))
+            order = pd.Series(np.append(order, [None]), dtype='object')
 
         if self.missing_value_encoding is None:
             order = order.dropna()

@@ -201,6 +201,28 @@ class TestUniformEncoder:
         assert transformed.iloc[4] >= 0
         assert transformed.iloc[4] < 1
 
+    def test__transform_unseen_categories_incompatible_dtype(self):
+        """Test the unseen categories are replaced when the categories don't fit the data dtype.
+
+        Since pandas 3.0, setting values that the dtype of a Series can't hold raises an error
+        instead of upcasting the Series.
+        """
+        # Setup
+        transformer = UniformEncoder(missing_value_encoding=None)
+        transformer.columns = ['col']
+        data = pd.Series([1, 2, 3])
+        transformer.frequencies = {1.5: 0.5, 2.5: 0.5}
+        transformer.intervals = {1.5: [0.0, 0.5], 2.5: [0.5, 1.0]}
+
+        # Run
+        with pytest.warns(UserWarning, match='contains new categories'):
+            transformed = transformer._transform(data)
+
+        # Assert
+        assert transformed.notna().all()
+        assert ((transformed >= 0) & (transformed < 1)).all()
+        pd.testing.assert_series_equal(data, pd.Series([1, 2, 3]))
+
     @patch('rdt.transformers.categorical.check_nan_in_transform')
     @patch('rdt.transformers.categorical.try_convert_to_dtype')
     def test__reverse_transform(self, mock_convert_dtype, mock_check_nan):
@@ -253,18 +275,21 @@ class TestUniformEncoder:
     def test__reverse_transform_nans(self):
         """Test ``_reverse_transform`` for data with NaNs."""
         # Setup
-        data = pd.Series([
-            'a',
-            'b',
-            'NaN',
-            np.nan,
-            'NaN',
-            'b',
-            'b',
-            'a',
-            'b',
-            np.nan,
-        ])
+        data = pd.Series(
+            [
+                'a',
+                'b',
+                'NaN',
+                np.nan,
+                'NaN',
+                'b',
+                'b',
+                'a',
+                'b',
+                np.nan,
+            ],
+            dtype=object,
+        )
         transformer = UniformEncoder()
         transformer.dtype = object
         transformer.frequencies = {'a': 0.2, 'b': 0.4, 'NaN': 0.2, np.nan: 0.2}
@@ -921,7 +946,7 @@ class TestOneHotEncoder:
         mock_input_data = mock_check_nan.call_args.args[0]
         mock_input_dtype = mock_check_nan.call_args.args[1]
         np.testing.assert_array_equal(mock_input_data, transformed)
-        assert mock_input_dtype == 'O'
+        assert mock_input_dtype == data.dtype
         mock_convert_dtype.assert_called_once()
 
     def test__reverse_transform_nans(self):
@@ -1177,7 +1202,7 @@ class TestLabelEncoder:
         out = transformer._reverse_transform(data)
 
         # Assert
-        pd.testing.assert_series_equal(out, pd.Series(['a', 'b', 'c']))
+        pd.testing.assert_series_equal(out, pd.Series(['a', 'b', 'c'], dtype=object))
 
     def test__reverse_transform_empty_values_to_categories(self):
         """Test the ``_reverse_transform`` method when nothing was learned."""
