@@ -43,7 +43,7 @@ class TestBinaryEncoder:
         Ensure that the BinaryEncoder can fit, transform, and reverse transform on
         boolean data when `missing_value_replacement` is set to `'mode'` and
         `missing_value_generation` is set to 'from_column'. Expect that the reverse
-        transformed data is the same as the input.
+        transformed data is the same as the input, with the missing values as ``NaN``.
         """
         # Setup
         data = pd.DataFrame([True, True, None, False], columns=['bool'])
@@ -63,8 +63,9 @@ class TestBinaryEncoder:
             'bool': [1.0, 1.0, 1.0, 0.0],
             'bool.is_null': [0.0, 0.0, 1.0, 0.0],
         })
+        expected_reversed = pd.DataFrame([True, True, np.nan, False], columns=['bool'])
         pd.testing.assert_frame_equal(transformed, expected_transformed)
-        pd.testing.assert_frame_equal(reverse, data)
+        pd.testing.assert_frame_equal(reverse, expected_reversed)
 
     def test_boolean_missing_value_generation_none(self):
         """Test the BinaryEncoder when ``missing_value_generation`` is None.
@@ -90,7 +91,7 @@ class TestBinaryEncoder:
     def test__reverse_transform_from_manually_set_parameters_from_column(self):
         """Test the ``reverse_transform`` after manually setting parameters."""
         # Setup
-        data = pd.DataFrame([True, True, None, False], columns=['bool'])
+        data = pd.DataFrame([True, True, np.nan, False], columns=['bool'])
         transformed = pd.DataFrame({
             'bool': [1.0, 1.0, 1.0, 0.0],
             'bool.is_null': [0.0, 0.0, 1.0, 0.0],

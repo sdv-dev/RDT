@@ -11,8 +11,35 @@ from rdt.errors import TransformerInputError
 from rdt.transformers.datetime import (
     OptimizedTimestampEncoder,
     UnixTimestampEncoder,
+    _to_nanoseconds,
 )
 from rdt.transformers.null import NullTransformer
+
+
+def test__to_nanoseconds():
+    """Test that ``_to_nanoseconds`` converts only datetime data to nanosecond resolution."""
+    # Setup
+    naive = pd.Series(pd.to_datetime(['2020-01-01', None]))
+    timezone_aware = pd.Series(pd.to_datetime(['2020-01-01', None], utc=True))
+    index = pd.to_datetime(['2020-01-01', None])
+    numerical = pd.Series([1.5778368e18, np.nan])
+
+    # Run
+    result_naive = _to_nanoseconds(naive)
+    result_timezone_aware = _to_nanoseconds(timezone_aware)
+    result_index = _to_nanoseconds(index)
+    result_numerical = _to_nanoseconds(numerical)
+
+    # Assert
+    expected_naive = pd.Series([pd.Timestamp('2020-01-01'), pd.NaT], dtype='datetime64[ns]')
+    expected_timezone_aware = pd.Series(
+        [pd.Timestamp('2020-01-01', tz='UTC'), pd.NaT], dtype='datetime64[ns, UTC]'
+    )
+    expected_index = pd.DatetimeIndex(['2020-01-01', None], dtype='datetime64[ns]')
+    pd.testing.assert_series_equal(result_naive, expected_naive)
+    pd.testing.assert_series_equal(result_timezone_aware, expected_timezone_aware)
+    pd.testing.assert_index_equal(result_index, expected_index)
+    pd.testing.assert_series_equal(result_numerical, numerical)
 
 
 class TestUnixTimestampEncoder:
@@ -383,7 +410,7 @@ class TestUnixTimestampEncoder:
         output = ute._reverse_transform(pd.Series([None]))
 
         # Assert
-        expected = pd.Series(pd.to_datetime(['NaT']))
+        expected = pd.Series([pd.NaT], dtype='datetime64[ns]')
         pd.testing.assert_series_equal(output, expected)
 
     def test__reverse_transform(self):
@@ -400,7 +427,9 @@ class TestUnixTimestampEncoder:
         output = ute._reverse_transform(transformed)
 
         # Assert
-        expected = pd.Series(pd.to_datetime(['2020-01-01', '2020-02-01', '2020-03-01']))
+        expected = pd.Series(
+            pd.to_datetime(['2020-01-01', '2020-02-01', '2020-03-01']), dtype='datetime64[ns]'
+        )
         pd.testing.assert_series_equal(output, expected)
 
     def test__reverse_transform_enforce_min_max_values(self):
@@ -433,7 +462,8 @@ class TestUnixTimestampEncoder:
                 '2020-02-01',
                 '2020-03-01',
                 '2020-03-01',
-            ])
+            ]),
+            dtype='datetime64[ns]',
         )
         pd.testing.assert_series_equal(output, expected)
 
@@ -450,7 +480,10 @@ class TestUnixTimestampEncoder:
         output = ute._reverse_transform(transformed)
 
         # Assert
-        expected = pd.Series(pd.to_datetime(['Jan 01, 2020', 'Feb 01, 2020', 'Mar 01, 2020']))
+        expected = pd.Series(
+            pd.to_datetime(['Jan 01, 2020', 'Feb 01, 2020', 'Mar 01, 2020']),
+            dtype='datetime64[ns]',
+        )
         pd.testing.assert_series_equal(output, expected)
 
     def test__reverse_transform_datetime_format(self):
@@ -466,7 +499,7 @@ class TestUnixTimestampEncoder:
         output = ute._reverse_transform(transformed)
 
         # Assert
-        expected = pd.Series(['Jan 01, 2020', 'Feb 01, 2020', 'Mar 01, 2020'])
+        expected = pd.Series(['Jan 01, 2020', 'Feb 01, 2020', 'Mar 01, 2020'], dtype=object)
         pd.testing.assert_series_equal(output, expected)
 
     def test__reverse_transform_datetime_format_with_strftime_formats(self):
@@ -482,7 +515,7 @@ class TestUnixTimestampEncoder:
         output = ute._reverse_transform(transformed)
 
         # Assert
-        expected = pd.Series(['Jan 1, 2020', 'Feb 1, 2020', 'Mar 1, 2020'])
+        expected = pd.Series(['Jan 1, 2020', 'Feb 1, 2020', 'Mar 1, 2020'], dtype=object)
         if 'windows' not in platform.system().lower():
             pd.testing.assert_series_equal(output, expected)
 
@@ -499,7 +532,7 @@ class TestUnixTimestampEncoder:
         output = ute._reverse_transform(transformed)
 
         # Assert
-        expected = pd.Series(['Jan 01, 2020', 'Feb 01, 2020', np.nan])
+        expected = pd.Series(['Jan 01, 2020', 'Feb 01, 2020', np.nan], dtype=object)
         pd.testing.assert_series_equal(output, expected)
 
     def test__reverse_transform_only_nans(self):
@@ -535,7 +568,9 @@ class TestUnixTimestampEncoder:
         result = transformer._reverse_transform(transformed)
 
         # Assert
-        expected = pd.Series(pd.to_datetime(['2020-01-01', np.nan, '2020-03-01']))
+        expected = pd.Series(
+            pd.to_datetime(['2020-01-01', np.nan, '2020-03-01']), dtype='datetime64[ns]'
+        )
         pd.testing.assert_series_equal(result, expected)
 
     def test__set_fitted_parameters(self):
@@ -647,7 +682,22 @@ class TestUnixTimestampEncoder:
         result = transformer._handle_datetime_formatting(pd.Series(data))
 
         # Assert
-        expected = pd.Series(['Apr 30, 2025'])
+        expected = pd.Series(['Apr 30, 2025'], dtype=object)
+        pd.testing.assert_series_equal(result, expected)
+
+    def test__handle_datetime_formatting_with_datetime_dtype(self):
+        """Test `_handle_datetime_formatting` restores the datetime dtype of the fitted data."""
+        # Setup
+        transformer = UnixTimestampEncoder()
+        transformer.datetime_format = None
+        transformer._dtype = pd.to_datetime(['2025-04-30']).dtype
+        data = pd.Series(pd.to_datetime(['2025-04-30', None]), dtype='datetime64[ns]')
+
+        # Run
+        result = transformer._handle_datetime_formatting(data)
+
+        # Assert
+        expected = pd.Series(pd.to_datetime(['2025-04-30', None]))
         pd.testing.assert_series_equal(result, expected)
 
     def test__handle_datetime_formatting_with_numeric_dtype(self):

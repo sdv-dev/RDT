@@ -68,7 +68,7 @@ class DummyTransformerNotMLReady(BaseTransformer):
         return data.astype(str)
 
     def _reverse_transform(self, data):
-        return data.astype('datetime64[ns]')
+        return pd.to_datetime(data)
 
 
 class DummyMultiColumnTransformerNumerical(BaseMultiColumnTransformer):

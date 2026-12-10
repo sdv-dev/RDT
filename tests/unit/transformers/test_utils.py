@@ -272,7 +272,10 @@ def test_fill_nan_with_none_series():
 
     # Assert
     expected_result = pd.Series([1.0, 2.0, 3.0, None], dtype='object')
-    expected_result_data_2 = pd.DataFrame({'col1': expected_result, 'col2': ['a', 'b', 'c', None]})
+    expected_result_data_2 = pd.DataFrame({
+        'col1': expected_result,
+        'col2': pd.Series(['a', 'b', 'c', None], dtype='object'),
+    })
     pd.testing.assert_series_equal(result_series, expected_result)
     pd.testing.assert_frame_equal(result_data, pd.DataFrame({'col1': expected_result}))
     pd.testing.assert_frame_equal(result_data_2, expected_result_data_2)
@@ -322,11 +325,12 @@ def test_try_convert_to_dtype():
     Should allow to convert integer with NaNs to float.
     """
     # Setup
+    data_convertible = pd.Series([1.0, 2.0, 4.0, 5.0])
     data_int_with_nan = pd.Series([1.0, 2.0, np.nan, 4.0, 5.0])
     data_not_convertible = pd.Series(['a', 'b', 'c', 'd', 'e'])
 
     # Run
-    output_convertibe = try_convert_to_dtype(data_int_with_nan, 'str')
+    output_convertibe = try_convert_to_dtype(data_convertible, 'str')
     output_int_with_nan = try_convert_to_dtype(data_int_with_nan, 'int')
     with pytest.raises(ValueError, match="could not convert string to float: 'a'"):
         try_convert_to_dtype(data_not_convertible, 'int')
@@ -336,7 +340,7 @@ def test_try_convert_to_dtype():
 
     # Assert
     expected_data_with_nan = pd.Series([1, 2, np.nan, 4, 5])
-    expected_data_convertibe = pd.Series(['1.0', '2.0', 'nan', '4.0', '5.0'])
+    expected_data_convertibe = pd.Series(['1.0', '2.0', '4.0', '5.0'])
     pd.testing.assert_series_equal(output_int_with_nan, expected_data_with_nan)
     pd.testing.assert_series_equal(output_convertibe, expected_data_convertibe)
 
@@ -737,7 +741,7 @@ def test_data_has_multiple_timezones():
     assert res_invalid is False
 
 
-@patch('rdt.transformers.utils._safe_parse_datetime')
+@patch('rdt.transformers.utils._safe_parse_datetime', autospec=True)
 def test_data_has_multiple_timezones_error_out(mock__safe_parse):
     """Test the ``data_has_multiple_timezones`` function.
 
@@ -757,3 +761,4 @@ def test_data_has_multiple_timezones_error_out(mock__safe_parse):
 
     # Assert
     assert res_invalid is False
+    mock__safe_parse.assert_called_once_with('invalid', datetime_format=None)

@@ -13,6 +13,22 @@ from rdt.transformers.null import NullTransformer
 from rdt.transformers.utils import _safe_parse_datetime, data_has_multiple_timezones
 
 
+def _to_nanoseconds(data):
+    """Convert datetime data to nanosecond resolution.
+
+    Since pandas 3.0 the resolution of datetimes is inferred from the input (e.g. strings are
+    parsed with microsecond resolution), while the transformed values must always be expressed
+    in nanoseconds since the epoch. Data that is not of a datetime dtype is returned unchanged.
+    """
+    if isinstance(data.dtype, pd.DatetimeTZDtype):
+        return data.astype(pd.DatetimeTZDtype(unit='ns', tz=data.dtype.tz))
+
+    if is_datetime64_dtype(data.dtype):
+        return data.astype('datetime64[ns]')
+
+    return data
+
+
 class UnixTimestampEncoder(BaseTransformer):
     """Transformer for datetime data.
 
@@ -137,7 +153,7 @@ class UnixTimestampEncoder(BaseTransformer):
 
     def _transform_helper(self, datetimes):
         """Transform datetime values to integer."""
-        datetimes = self._convert_to_datetime(datetimes)
+        datetimes = _to_nanoseconds(self._convert_to_datetime(datetimes))
         nulls = datetimes.isna()
         integers = pd.to_numeric(datetimes, errors='coerce').to_numpy().astype(np.float64)
         integers[nulls] = np.nan
@@ -227,13 +243,13 @@ class UnixTimestampEncoder(BaseTransformer):
     def _convert_data_to_pandas_datetime(self, data):
         """Converts data to pandas datetime, applying UTC or specific timezone offset if set."""
         if hasattr(self, '_has_multiple_timezones') and self._has_multiple_timezones:
-            return pd.to_datetime(data, utc=True)
+            return pd.to_datetime(data, unit='ns', utc=True)
 
         elif hasattr(self, '_timezone_offset') and self._timezone_offset is not None:
-            datime_data = pd.to_datetime(data, utc=True)
+            datime_data = pd.to_datetime(data, unit='ns', utc=True)
             return datime_data.dt.tz_convert(self._timezone_offset)
 
-        return pd.to_datetime(data)
+        return pd.to_datetime(data, unit='ns')
 
     def _handle_datetime_formatting(self, datetime_data):
         """Formats datetime data based on datetime format or converts to numeric if needed."""
@@ -244,14 +260,19 @@ class UnixTimestampEncoder(BaseTransformer):
             datetime_data = pd.to_numeric(datetime_data.astype('object'), errors='coerce')
             return datetime_data.astype(self._dtype)
 
+        elif is_datetime64_dtype(self._dtype):
+            # Restore the datetime resolution of the fitted data
+            return datetime_data.astype(self._dtype)
+
         return datetime_data
 
     def _format_datetime(self, datetime_data):
         """Formats datetime data to string or datetime using learned datatime format and dtype."""
         if is_datetime64_dtype(self._dtype) and '.%f' not in self.datetime_format:
-            return pd.to_datetime(
+            datetime_data = pd.to_datetime(
                 datetime_data.dt.strftime(self.datetime_format), format=self.datetime_format
             )
+            return datetime_data.astype(self._dtype)
 
         return datetime_data.dt.strftime(self.datetime_format).astype(self._dtype)
 

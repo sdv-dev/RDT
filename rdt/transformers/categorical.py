@@ -116,7 +116,9 @@ class UniformEncoder(BaseTransformer):
         labels = pd.unique(data)
         freq = data.value_counts(normalize=True, dropna=False)
         nan_value = freq[np.nan] if np.nan in freq.index else None
-        freq = freq.reindex(labels, fill_value=nan_value).array
+        # Keep the dtype of the labels, otherwise pandas may infer a string dtype for them
+        # and turn the ``None`` category into ``NaN``
+        freq = freq.reindex(pd.Index(labels, dtype=labels.dtype), fill_value=nan_value).array
 
         self.frequencies, self.intervals = self._compute_frequencies_intervals(labels, freq)
 
@@ -172,6 +174,8 @@ class UniformEncoder(BaseTransformer):
             choices = list(self.frequencies.keys())
             if choices:
                 size = unseen_indexes.size
+                # The fitted categories may not be valid values for the dtype of the data
+                data = data.astype('object')
                 data[unseen_indexes] = np.random.choice(choices, size=size)
 
         def map_labels(label):
